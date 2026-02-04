@@ -2,14 +2,24 @@ const std = @import("std");
 
 // list of targets to build
 
+const TargetType = enum {
+    dll,
+    lib,
+    dylib,
+    so,
+};
+
 const TargetData = struct {
     target: std.Target.Query,
-    as_dll: bool,
+    target_type: TargetType,
 };
 
 const TARGETS = [_]TargetData{
-    .{ .target = .{ .cpu_arch = .x86_64, .os_tag = .windows }, .as_dll = true },
-    .{ .target = .{ .cpu_arch = .x86_64, .os_tag = .windows }, .as_dll = false },
+    .{ .target = .{ .cpu_arch = .x86_64, .os_tag = .windows }, .target_type = .dll },
+    .{ .target = .{ .cpu_arch = .x86_64, .os_tag = .windows }, .target_type = .lib },
+    .{ .target = .{ .cpu_arch = .aarch64, .os_tag = .macos }, .target_type = .dylib },
+    .{ .target = .{ .cpu_arch = .x86_64, .os_tag = .macos }, .target_type = .dylib },
+    .{ .target = .{ .cpu_arch = .x86_64, .os_tag = .linux }, .target_type = .so },
 };
 
 pub fn build(b: *std.Build) void {
@@ -23,7 +33,7 @@ pub fn build(b: *std.Build) void {
         const name = std.fmt.allocPrint(b.allocator, "{s}-{s}-{s}-Clay", .{
             @tagName(TARGETDATA.target.cpu_arch.?),
             @tagName(TARGETDATA.target.os_tag.?),
-            if (TARGETDATA.as_dll) "dll" else "lib",
+            getTargetTypeName(TARGETDATA.target_type),
         }) catch |err| {
             std.debug.print("Failed to allocate memory {}\n", .{err});
             return;
@@ -33,31 +43,56 @@ pub fn build(b: *std.Build) void {
 
         const flags = [_][]const u8{
             "-std=c99",
+            "-fdeclspec",
         };
 
         var lib: *std.Build.Step.Compile = undefined;
 
-        if (TARGETDATA.as_dll) {
-            lib = b.addSharedLibrary(.{
+        if (isTargetTypeDynamic(TARGETDATA.target_type)) {
+            lib = b.addLibrary(.{
                 .name = name,
-                .target = resolvedTarget,
-                .optimize = optimize,
+                .linkage = .dynamic,
+                .root_module = b.createModule(.{
+                    .target = resolvedTarget,
+                    .optimize = optimize,
+                }),
             });
         } else {
-            lib = b.addStaticLibrary(.{
+            lib = b.addLibrary(.{
                 .name = name,
-                .target = resolvedTarget,
-                .optimize = optimize,
+                .linkage = .static,
+                .root_module = b.createModule(.{
+                    .target = resolvedTarget,
+                    .optimize = optimize,
+                }),
             });
         }
 
         lib.linkLibC();
         lib.addIncludePath(b.path("src/clay/clay.h"));
         lib.addCSourceFile(.{ .file = b.path("src/clay.c"), .flags = &flags });
-        if (TARGETDATA.as_dll) {
+        if (isTargetTypeDynamic(TARGETDATA.target_type)) {
             lib.root_module.addCMacro("CLAY_DLL", "1");
         }
 
         b.installArtifact(lib);
     }
+}
+
+fn getTargetTypeName(target_type: TargetType) []const u8 {
+    return switch (target_type) {
+        .dll => "dll",
+        .lib => "lib",
+        .dylib => "dylib",
+        .so => "so",
+    };
+}
+
+fn isTargetTypeDynamic(target_type: TargetType) bool {
+    return switch (target_type) {
+        .dll => true,
+        .dylib => true,
+        .so => true,
+        else => false,
+    };
 }

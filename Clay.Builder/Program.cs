@@ -108,6 +108,18 @@ BuildData[] buildData =
 			new FileData("x86_64-windows-lib-Clay.lib", "Clay.lib"),
 		]),
 	]),
+	new("../Clay-cs/runtimes/osx-arm64/native", [
+		new("./lib",
+		[
+			new FileData("libaarch64-macos-dylib-Clay.dylib", "Clay.dylib"),
+		]),
+	]),
+	new("../Clay-cs/runtimes/linux-x64/native", [
+		new("./lib",
+		[
+			new FileData("libx86_64-linux-so-Clay.so", "Clay.so"),
+		]),
+	]),
 ];
 
 
