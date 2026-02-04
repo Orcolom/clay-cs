@@ -36,9 +36,9 @@ GC safe, avoiding unneeded classes, and made as low level as possible</Descripti
 		</Content>
 	</ItemGroup>
 	
-    <ItemGroup>
+	<ItemGroup>
 		<Content Remove="Clay.dll" />
-    </ItemGroup>
+	</ItemGroup>
 	
 	<ItemGroup>
 		<None Include="..\README.md">
@@ -55,8 +55,8 @@ GC safe, avoiding unneeded classes, and made as low level as possible</Descripti
 		</None>
 	</ItemGroup>
 	
-    <ItemGroup>
-      <PackageReference Include="CommunityToolkit.HighPerformance" Version="8.1.0" />
-    </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.HighPerformance" Version="8.1.0" />
+	</ItemGroup>
 
 </Project>
