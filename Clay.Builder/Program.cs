@@ -89,6 +89,26 @@ Target("Interop", () =>
 	// fix naming
 	text = text.Replace("_size_e__Union", "ClaySizingUnion");
 
+	// Keep interop structs blittable for Native AOT reverse-P/Invoke delegates (bool fields are non-blittable in ILC)
+	text = System.Text.RegularExpressions.Regex.Replace(
+		text,
+		@"^(?<indent>[ \t]*)public bool (?<name>[A-Za-z_][A-Za-z0-9_]*);$",
+		match =>
+		{
+			var indent = match.Groups["indent"].Value;
+			var name = match.Groups["name"].Value;
+			return string.Join(Environment.NewLine, [
+				$"{indent}private byte _{name};",
+				string.Empty,
+				$"{indent}public bool {name}",
+				$"{indent}{{",
+				$"{indent}    readonly get => _{name} != 0;",
+				$"{indent}    set => _{name} = value ? (byte)1 : (byte)0;",
+				$"{indent}}}",
+			]);
+		},
+		System.Text.RegularExpressions.RegexOptions.Multiline);
+
 	File.WriteAllText(clayCs, text);
 });
 
