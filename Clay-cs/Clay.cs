@@ -10,12 +10,16 @@ using CommunityToolkit.HighPerformance;
 
 namespace Clay_cs;
 
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public unsafe delegate Clay_Dimensions ClayMeasureTextDelegate(Clay_StringSlice slice, Clay_TextElementConfig* config, void* userData);
 
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void ClayErrorDelegate(Clay_ErrorData data);
 
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void ClayOnHoverDelegate(Clay_ElementId id, Clay_PointerData data, nint userData);
 
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public unsafe delegate Clay_Vector2 ClayQueryScrollOffsetDelegate(uint elementId, void* userdata);
 
 public static class Clay
